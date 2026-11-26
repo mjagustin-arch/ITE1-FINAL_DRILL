@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+class Program
+{
+    static void Main()
+    {
+        PhoneBook phone = new PhoneBook();
+        int choose;
+        do
+        {
+            Console.WriteLine("\n[1] Store to ASEAN phonebook\n[2] Edit entry in ASEAN phonebook\n[3] Search ASEAN phonebook by country\n[4] Exit");
+            choose = int.Parse(PhoneBook.Ask("enter choice: "));
+            if (choose == 1) phone.Store();
+            else if (choose == 2) phone.Edit();
+            else if (choose == 3) phone.Search();
+        } while (choose != 4);
+    }
+}
+
+class Student
+{
+    public string StudentNumber { get; set; }
+    public string Surname { get; set; }
+    public string FirstName { get; set; }
+    public string Occupation { get; set; }
+    public char Gender { get; set; }
+    public string CountryCode { get; set; }
+    public string AreaCode { get; set; }
+    public string PhoneNumber { get; set; }
+
+    string Pronoun => Gender == 'M' ? "His" : "Her";
+    string FullNumber => CountryCode + "-" + AreaCode + "-" + PhoneNumber;
+
+    public string ForEdit() => $"{FirstName} {Surname} is a {Occupation}. {Pronoun} number is {FullNumber}";
+    public string ForSearch() => $"{Surname}, {FirstName}, with student number {StudentNumber}, is a {Occupation.ToLower()}. {Pronoun} phone number is {FullNumber}";
+}
+
+class PhoneBook
+{
+    List<Student> students = new List<Student>();
+    string[] countryNames = { "Philippines", "Thailand", "Singapore", "Indonesia", "Malaysia" };
+    string[] countryCodes = { "63", "66", "65", "62", "60" };
+
+
+    public static string Ask(string prompt)
+    {
+        Console.Write(prompt);
+        return Console.ReadLine() ?? "";
+    }
+
+    public void Store()
+    {
+        string again;
+        do
+        {
+            students.Add(new Student
+            {
+                StudentNumber = Ask("enter student number: "),
+                Surname = Ask("enter surname: "),
+                FirstName = Ask("enter first name: "),
+                Occupation = Ask("enter occupation: "),
+                Gender = Ask("enter gender (M for male, F for female): ").ToUpper()[0],
+                CountryCode = Ask("enter country code: "),
+                AreaCode = Ask("enter area code: "),
+                PhoneNumber = Ask("enter number: ")
+            });
+            again = Ask("do you want to enter another entry [Y/N]? ").ToUpper();
+        } while (again == "Y");
+    }
+
+    public void Edit()
+    {
+        string num = Ask("enter student number: ");
+        Student found = students.Find(s => s.StudentNumber == num);
+        if (found == null)
+        {
+            Console.WriteLine("error: student number does not exist.");
+            return;
+        }
+        int choice;
+        do
+        {
+            Console.WriteLine($"\nhere is the existing information about {found.StudentNumber}:\n{found.ForEdit()}");
+            Console.WriteLine("\nwhich of the following information do you wish to change?");
+            Console.WriteLine("[1] student number [2] surname [3] gender [4] occupation");
+            Console.WriteLine("[5] country code [6] area code [7] phone number\n[8] none - go back to main menu");
+            choice = int.Parse(Ask("enter choice: "));
+
+            if (choice == 1) found.StudentNumber = Ask("enter new student number: ");
+            else if (choice == 2) found.Surname = Ask("enter new surname: ");
+            else if (choice == 3) found.Gender = Ask("enter new gender: ").ToUpper()[0];
+            else if (choice == 4) found.Occupation = Ask("enter new occupation: ");
+            else if (choice == 5) found.CountryCode = Ask("enter new country code: ");
+            else if (choice == 6) found.AreaCode = Ask("enter new area code: ");
+            else if (choice == 7) found.PhoneNumber = Ask("enter new phone number: ");
+        } while (choice != 8);
+    }
+
+    public void Search()
+    {
+        Console.WriteLine("from which country:\n[1] Philippines [2] Thailand [3] Singapore [4] Indonesia\n[5] Malaysia [6] ALL [0] No More");
+        List<string> codes = new List<string>();
+        List<string> names = new List<string>();
+        bool all = false;
+        int choice, n = 1;
+        do
+        {
+            choice = int.Parse(Ask($"enter choice {n}: "));
+            if (choice >= 1 && choice <= 5)
+            {
+                codes.Add(countryCodes[choice - 1]);
+                names.Add(countryNames[choice - 1]);
+                n++;
+            }
+            else if (choice == 6) all = true;
+        } while (choice != 0 && choice != 6);
+
+        var results = students.Where(s => all || codes.Contains(s.CountryCode)).OrderBy(s => s.Surname);
+        Console.WriteLine("here are the students from " + (all ? "all countries" : string.Join(" and ", names)) + ":");
+        foreach (Student s in results) Console.WriteLine(s.ForSearch());
+    }
+}
